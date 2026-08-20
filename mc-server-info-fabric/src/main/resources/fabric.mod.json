@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "mc_server_info",
+  "version": "${version}",
+  "name": "MC Server Info",
+  "description": "Server-side command for online players, death counts and loaded mod list.",
+  "authors": ["MCJAR"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.mcjar.serverinfo.fabric.McServerInfoMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

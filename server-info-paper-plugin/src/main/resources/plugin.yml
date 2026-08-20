@@ -1,0 +1,15 @@
+name: ServerInfoPlugin
+version: ${version}
+main: com.mcjar.serverinfo.paper.ServerInfoPlugin
+api-version: '1.20'
+author: MCJAR
+description: Query online players, death counts and loaded plugin list.
+commands:
+  serverinfo:
+    description: Show server info.
+    usage: /serverinfo [players|deaths|plugins|all]
+    permission: serverinfo.use
+permissions:
+  serverinfo.use:
+    description: Allows using /serverinfo.
+    default: op
