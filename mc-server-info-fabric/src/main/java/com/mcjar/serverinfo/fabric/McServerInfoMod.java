@@ -22,10 +22,23 @@ import java.util.stream.Collectors;
 
 public final class McServerInfoMod implements ModInitializer {
     public static final String MOD_ID = "mc_server_info";
+    private static ServerInfoHttpServer httpServer;
+    private static ServerInfoConfig config;
 
     @Override
     public void onInitialize() {
+        config = ServerInfoConfig.load(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID));
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            httpServer = new ServerInfoHttpServer(server, config);
+            httpServer.start();
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            if (httpServer != null) {
+                httpServer.stop();
+                httpServer = null;
+            }
+        });
     }
 
     private static void registerCommands(CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -35,6 +48,7 @@ public final class McServerInfoMod implements ModInitializer {
                 .then(CommandManager.literal("players").executes(context -> showPlayers(context.getSource())))
                 .then(CommandManager.literal("deaths").executes(context -> showDeaths(context.getSource())))
                 .then(CommandManager.literal("mods").executes(context -> showMods(context.getSource())))
+                .then(CommandManager.literal("webapi").executes(context -> showWebApi(context.getSource())))
                 .then(CommandManager.literal("all").executes(context -> showAll(context.getSource()))));
     }
 
@@ -42,6 +56,7 @@ public final class McServerInfoMod implements ModInitializer {
         showPlayers(source);
         showDeaths(source);
         showMods(source);
+        showWebApi(source);
         return 1;
     }
 
@@ -111,6 +126,17 @@ public final class McServerInfoMod implements ModInitializer {
                 .collect(Collectors.joining(", "));
         source.sendFeedback(() -> Text.literal(modNames).formatted(Formatting.WHITE), false);
         return mods.size();
+    }
+
+    private static int showWebApi(ServerCommandSource source) {
+        if (config == null) {
+            source.sendFeedback(() -> Text.literal("配置尚未加载。").formatted(Formatting.RED), false);
+            return 0;
+        }
+        source.sendFeedback(() -> header("Web API"), false);
+        source.sendFeedback(() -> Text.literal("状态: " + (config.webApiEnabled ? "开启" : "关闭")).formatted(Formatting.WHITE), false);
+        source.sendFeedback(() -> Text.literal("地址: http://" + config.webApiHost + ":" + config.webApiPort + "/serverinfo?token=" + config.webApiToken).formatted(Formatting.WHITE), false);
+        return 1;
     }
 
     private static MutableText header(String title) {

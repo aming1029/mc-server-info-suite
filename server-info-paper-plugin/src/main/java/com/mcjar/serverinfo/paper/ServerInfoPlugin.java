@@ -2,7 +2,6 @@ package com.mcjar.serverinfo.paper;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -19,13 +18,26 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 public final class ServerInfoPlugin extends JavaPlugin implements TabExecutor {
-    private static final List<String> SUB_COMMANDS = List.of("players", "deaths", "plugins", "all");
+    private static final List<String> SUB_COMMANDS = List.of("players", "deaths", "plugins", "webapi", "all");
+    private ServerInfoHttpServer httpServer;
 
     @Override
     public void onEnable() {
+        ServerInfoConfig config = ServerInfoConfig.load(getDataFolder().toPath());
         if (getCommand("serverinfo") != null) {
             getCommand("serverinfo").setExecutor(this);
             getCommand("serverinfo").setTabCompleter(this);
+        }
+        httpServer = new ServerInfoHttpServer(config);
+        httpServer.start();
+        getLogger().info("ServerInfo Web API started on " + config.webApiHost + ":" + config.webApiPort);
+    }
+
+    @Override
+    public void onDisable() {
+        if (httpServer != null) {
+            httpServer.stop();
+            httpServer = null;
         }
     }
 
@@ -36,12 +48,14 @@ public final class ServerInfoPlugin extends JavaPlugin implements TabExecutor {
             case "players" -> showPlayers(sender);
             case "deaths" -> showDeaths(sender);
             case "plugins" -> showPlugins(sender);
+            case "webapi" -> showWebApi(sender);
             case "all" -> {
                 showPlayers(sender);
                 showDeaths(sender);
                 showPlugins(sender);
+                showWebApi(sender);
             }
-            default -> sender.sendMessage(ChatColor.RED + "用法: /" + label + " [players|deaths|plugins|all]");
+            default -> sender.sendMessage(ChatColor.RED + "用法: /" + label + " [players|deaths|plugins|webapi|all]");
         }
         return true;
     }
@@ -67,7 +81,7 @@ public final class ServerInfoPlugin extends JavaPlugin implements TabExecutor {
             sender.sendMessage(ChatColor.GRAY + "当前没有在线玩家。");
             return;
         }
-        for (OfflinePlayer player : players) {
+        for (Player player : players) {
             sender.sendMessage(ChatColor.WHITE + player.getName() + ": " + player.getStatistic(Statistic.DEATHS));
         }
     }
@@ -80,6 +94,13 @@ public final class ServerInfoPlugin extends JavaPlugin implements TabExecutor {
                 .map(plugin -> plugin.getName() + " " + plugin.getDescription().getVersion())
                 .collect(Collectors.joining(", "));
         sender.sendMessage(ChatColor.WHITE + names);
+    }
+
+    private void showWebApi(CommandSender sender) {
+        ServerInfoConfig config = ServerInfoConfig.load(getDataFolder().toPath());
+        sender.sendMessage(header("Web API"));
+        sender.sendMessage(ChatColor.WHITE + "状态: " + (config.webApiEnabled ? "开启" : "关闭"));
+        sender.sendMessage(ChatColor.WHITE + "地址: http://" + config.webApiHost + ":" + config.webApiPort + "/serverinfo?token=" + config.webApiToken);
     }
 
     @Override

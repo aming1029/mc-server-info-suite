@@ -7,7 +7,7 @@ description: Query online players, death counts and loaded plugin list.
 commands:
   serverinfo:
     description: Show server info.
-    usage: /serverinfo [players|deaths|plugins|all]
+    usage: /serverinfo [players|deaths|plugins|webapi|all]
     permission: serverinfo.use
 permissions:
   serverinfo.use:
